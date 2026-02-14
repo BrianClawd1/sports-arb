@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: sports-arb-backend
+    env: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: 10000
+      - key: CORS_ORIGIN
+        value: https://YOUR_VERCEL_DOMAIN.vercel.app
+      - key: KALSHI_API_BASE
+        value: https://trading-api.kalshi.com/trade-api/v2
+      - key: POLYMARKET_API_BASE
+        value: https://gamma-api.polymarket.com
+      - key: MIN_EDGE_PERCENT
+        value: 2
