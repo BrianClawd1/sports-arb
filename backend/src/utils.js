@@ -1,3 +1,11 @@
+const US_SPORT_KEYWORDS = {
+  NFL: [/\bnfl\b/, /\bfootball\b/, /\bsuper bowl\b/],
+  NBA: [/\bnba\b/, /\bbasketball\b/],
+  MLB: [/\bmlb\b/, /\bbaseball\b/, /\bworld series\b/],
+  NHL: [/\bnhl\b/, /\bhockey\b/, /\bstanley cup\b/],
+  NCAA: [/\bncaa\b/, /\bcollege\b/, /\bmarch madness\b/, /\bcfb\b/, /\bcbb\b/],
+};
+
 export function impliedProbFromPrice(price) {
   if (price === null || price === undefined) return null;
   const numeric = Number(price);
@@ -12,6 +20,14 @@ export function normalizeText(input) {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+export function detectUsSport(input) {
+  const text = normalizeText(input);
+  for (const [sport, patterns] of Object.entries(US_SPORT_KEYWORDS)) {
+    if (patterns.some((re) => re.test(text))) return sport;
+  }
+  return null;
 }
 
 export function calcArb(probA, probB) {

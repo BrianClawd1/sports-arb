@@ -12,6 +12,7 @@ Web app that scans open US sports prediction markets and surfaces possible cross
 - Exchange API shapes can change; adapters are isolated in:
   - `backend/src/sources/kalshi.js`
   - `backend/src/sources/polymarket.js`
+- If Kalshi returns 401 in your environment, set `KALSHI_API_KEY` in backend env.
 
 ## Local Run
 
@@ -46,13 +47,19 @@ UI: `http://localhost:5173`
 2. Add env var `VITE_API_BASE=https://<your-render-url>`
 3. Deploy.
 
-## Notes on matching logic
-Current MVP matches markets by normalized title text (`key`).
-For stronger matching, next upgrades:
-- Team-name extraction + fuzzy matching
-- Event datetime tolerance windows
-- League-specific parsers for NBA/NFL/NHL/MLB
-- Liquidity/size filters before showing opportunities
+## Upgraded matching & arb engine
+This project now includes a stronger MVP inspired by common public arbitrage-tool patterns:
+- Title similarity matching (`jaccard`) instead of exact-key only
+- Match confidence score (`0-100`)
+- Optional stale-market filter (`MAX_MARKET_AGE_SEC`)
+- Stake split calculator by bankroll (`DEFAULT_BANKROLL`)
+- Query-time tuning (`minEdge`, `bankroll`, `maxAgeSec`, `minMatchScore`)
+
+Key files:
+- `backend/src/engine/matching.js`
+- `backend/src/engine/risk.js`
+- `backend/src/engine/confidence.js`
+- `backend/src/arb.js`
 
 ## API response shape
 `GET /opportunities`
@@ -60,14 +67,26 @@ For stronger matching, next upgrades:
 {
   "ok": true,
   "counts": { "kalshi": 0, "polymarket": 0, "opportunities": 0 },
+  "sourceErrors": {},
   "opportunities": [
     {
       "pair": "kalshi_yes + polymarket_no",
       "edgePercent": 2.47,
       "totalImplied": 0.9753,
-      "kalshi": { "id": "...", "title": "...", "yesProb": 0.44 },
-      "polymarket": { "id": "...", "title": "...", "noProb": 0.53 }
+      "confidence": 81.2,
+      "matchScore": 0.71,
+      "stakes": {
+        "bankroll": 100,
+        "stakeA": 45.11,
+        "stakeB": 54.89,
+        "expectedProfit": 2.47
+      },
+      "kalshi": { "id": "...", "sport": "NBA", "title": "...", "yesProb": 0.44 },
+      "polymarket": { "id": "...", "sport": "NBA", "title": "...", "noProb": 0.53 }
     }
   ]
 }
 ```
+
+## Compliance note
+Use public/official endpoints and rate-limit conservatively. This implementation is architectural inspiration from publicly documented arbitrage workflows, not proprietary code reuse.

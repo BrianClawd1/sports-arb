@@ -1,5 +1,5 @@
 import axios from "axios";
-import { impliedProbFromPrice, normalizeText } from "../utils.js";
+import { detectUsSport, impliedProbFromPrice, normalizeText } from "../utils.js";
 
 const baseURL = process.env.POLYMARKET_API_BASE || "https://gamma-api.polymarket.com";
 
@@ -17,28 +17,36 @@ export async function fetchPolymarketSportsMarkets() {
 
   const markets = data || [];
 
-  return markets.map((m) => {
-    const outcomes = [];
+  return markets
+    .map((m) => {
+      const title = m.question || m.title || "";
+      const sport = detectUsSport(`${title} ${(m.tags || []).join(" ")}`);
+      if (!sport) return null;
 
-    if (Array.isArray(m.outcomes) && Array.isArray(m.outcomePrices)) {
-      for (let i = 0; i < m.outcomes.length; i += 1) {
-        outcomes.push({
-          label: String(m.outcomes[i]).toLowerCase(),
-          prob: impliedProbFromPrice(m.outcomePrices[i]),
-        });
+      const outcomes = [];
+
+      if (Array.isArray(m.outcomes) && Array.isArray(m.outcomePrices)) {
+        for (let i = 0; i < m.outcomes.length; i += 1) {
+          outcomes.push({
+            label: String(m.outcomes[i]).toLowerCase(),
+            prob: impliedProbFromPrice(m.outcomePrices[i]),
+          });
+        }
+      } else {
+        outcomes.push({ label: "yes", prob: impliedProbFromPrice(m.lastTradePrice) });
+        outcomes.push({ label: "no", prob: null });
       }
-    } else {
-      outcomes.push({ label: "yes", prob: impliedProbFromPrice(m.lastTradePrice) });
-      outcomes.push({ label: "no", prob: null });
-    }
 
-    return {
-      source: "polymarket",
-      id: String(m.id || m.questionID || m.slug),
-      title: m.question || m.title || "",
-      key: normalizeText(m.question || m.title || ""),
-      outcomes,
-      raw: m,
-    };
-  });
+      return {
+        source: "polymarket",
+        id: String(m.id || m.questionID || m.slug),
+        sport,
+        title,
+        key: normalizeText(title),
+        updatedAt: m.updatedAt || m.updated_at || null,
+        outcomes,
+        raw: m,
+      };
+    })
+    .filter(Boolean);
 }

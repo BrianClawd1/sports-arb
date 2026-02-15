@@ -47,9 +47,13 @@ export function App() {
       {loading && <p>Loading...</p>}
       {error && <p className="error">{error}</p>}
 
+      {data?.sourceErrors && Object.keys(data.sourceErrors).length > 0 && (
+        <p className="error">Source warnings: {Object.entries(data.sourceErrors).map(([k, v]) => `${k}: ${v}`).join(" | ")}</p>
+      )}
+
       {data && (
         <p className="muted">
-          Markets scanned: Kalshi {data.counts.kalshi} | Polymarket {data.counts.polymarket} | Matches {filtered.length}
+          Markets scanned: Kalshi {data.counts.kalshi} | Polymarket {data.counts.polymarket} | Opportunities {filtered.length}
         </p>
       )}
 
@@ -57,6 +61,7 @@ export function App() {
         {filtered.map((o, idx) => (
           <article key={`${o.kalshi.id}-${o.polymarket.id}-${idx}`} className="card">
             <h3>{o.kalshi.title}</h3>
+            <p><strong>Sport:</strong> {o.kalshi.sport || o.polymarket.sport || "UNKNOWN"}</p>
             <p><strong>Strategy:</strong> {o.pair}</p>
             <p><strong>Edge:</strong> {o.edgePercent}%</p>
             <p><strong>Total implied:</strong> {o.totalImplied}</p>
